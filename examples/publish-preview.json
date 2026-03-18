@@ -1,0 +1,13 @@
+{
+  "profileName": "default",
+  "title": "春日通勤穿搭模板",
+  "body": "今天分享一套适合上班也适合周末出门的轻通勤穿搭。",
+  "imagePaths": [
+    "C:/path/to/look-1.jpg"
+  ],
+  "tags": [
+    "春季穿搭",
+    "通勤穿搭"
+  ],
+  "confirm": false
+}

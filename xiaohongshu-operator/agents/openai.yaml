@@ -1,0 +1,4 @@
+interface:
+  display_name: "小红书运营助手"
+  short_description: "面向 agent 的小红书图文发布、抓取、分析与互动 skill"
+  default_prompt: "Use $xiaohongshu-operator to publish image notes, research hot Xiaohongshu posts, and manage engagement safely."

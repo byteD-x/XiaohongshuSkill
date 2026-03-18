@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.data/
+.temp/
+.cache/
+coverage/
+*.log
+*.db
+*.db-shm
+*.db-wal
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+playwright-report/
+test-results/

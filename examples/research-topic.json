@@ -1,0 +1,9 @@
+{
+  "profileName": "default",
+  "topic": "通勤穿搭",
+  "sources": [
+    "search",
+    "feed"
+  ],
+  "limit": 10
+}

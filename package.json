@@ -1,0 +1,30 @@
+{
+  "name": "xiaohongshu-skill-project",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Skill project for Xiaohongshu publishing, research, and engagement automation.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "check": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "tool": "tsx src/cli.ts",
+    "validate:skill": "python C:\\Users\\20414\\.codex\\skills\\.system\\skill-creator\\scripts\\quick_validate.py .\\xiaohongshu-operator"
+  },
+  "dependencies": {
+    "better-sqlite3": "^12.4.1",
+    "commander": "^14.0.2",
+    "playwright-core": "^1.56.1",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/node": "^24.7.2",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
+  }
+}
