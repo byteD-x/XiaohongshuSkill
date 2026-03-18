@@ -1,4 +1,4 @@
 interface:
-  display_name: "Ğ¡ºìÊéÔËÓªÖúÊÖ"
-  short_description: "ÃæÏò agent µÄĞ¡ºìÊéÍ¼ÎÄ·¢²¼¡¢×¥È¡¡¢·ÖÎöÓë»¥¶¯ skill"
-  default_prompt: "Use $xiaohongshu-operator to publish image notes, research hot Xiaohongshu posts, and manage engagement safely."
+  display_name: "å°çº¢ä¹¦è¿è¥åŠ©æ‰‹"
+  short_description: "æ”¯æŒä¸­æ–‡è‡ªç„¶è§¦å‘çš„å°çº¢ä¹¦å‘å¸–ã€å­¦ä¹ ã€é…å›¾ã€æŠ“å–ä¸äº’åŠ¨ skill"
+  default_prompt: "Use $xiaohongshu-operator when the user wants to publish a topic note, fetch hot Xiaohongshu posts, learn popular note patterns, plan note images, or operate comments/likes safely."

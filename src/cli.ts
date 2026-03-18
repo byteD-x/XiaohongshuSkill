@@ -13,8 +13,8 @@ import { startHttpServer } from "./http/server.js";
 const program = new Command();
 
 program
-  .name("xiaohongshu-skill")
-  .description("CLI entry point for Xiaohongshu publishing, research, engagement, and local HTTP serving.");
+  .name("xhs-skill-runtime")
+  .description("CLI runtime for Xiaohongshu publishing, research, growth feedback, natural-language intent handling, and local HTTP serving.");
 
 program
   .command("list")

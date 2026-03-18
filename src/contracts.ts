@@ -4,6 +4,7 @@ const profileNameSchema = z.string().trim().min(1).max(64).default("default");
 const positiveLimitSchema = z.int().min(1).max(50).default(10);
 const imagePathSchema = z.string().trim().min(1);
 const imageUrlSchema = z.url();
+const topicSchema = z.string().trim().min(1).max(120);
 const noteLocatorSchema = z.object({
   noteId: z.string().trim().min(1).optional(),
   noteUrl: z.url().optional(),
@@ -77,7 +78,7 @@ export const toolInputSchemas = {
     confirm: z.boolean().default(false),
   }),
   xhs_research_topic: z.object({
-    topic: z.string().trim().min(1).max(100),
+    topic: topicSchema,
     sources: z.array(z.enum(["search", "feed"])).min(1).max(2).default(["search", "feed"]),
     limit: positiveLimitSchema,
     profileName: profileNameSchema.optional(),
@@ -104,6 +105,48 @@ export const toolInputSchemas = {
         path: ["replyToCommentId"],
       });
     }
+  }),
+  xhs_fetch_hot_notes: z.object({
+    topic: topicSchema.optional(),
+    sources: z.array(z.enum(["search", "feed"])).min(1).max(2).default(["search", "feed"]),
+    limit: positiveLimitSchema,
+    profileName: profileNameSchema.optional(),
+  }),
+  xhs_learn_topic_notes: z.object({
+    topic: topicSchema,
+    aspect: z.string().trim().min(1).max(120).optional(),
+    sources: z.array(z.enum(["search", "feed"])).min(1).max(2).default(["search", "feed"]),
+    limit: positiveLimitSchema.default(12),
+    profileName: profileNameSchema.optional(),
+  }),
+  xhs_plan_note_images: z.object({
+    topic: topicSchema,
+    draftTitle: z.string().trim().min(1).max(40).optional(),
+    draftBody: z.string().trim().min(1).max(2_000).optional(),
+    aspect: z.string().trim().min(1).max(120).optional(),
+    acquireMode: z.enum(["plan", "acquire"]).default("plan"),
+    preferredSource: z.enum(["hybrid", "ai", "gallery"]).default("hybrid"),
+    profileName: profileNameSchema.optional(),
+  }),
+  xhs_publish_topic_note: z.object({
+    topic: topicSchema,
+    aspect: z.string().trim().min(1).max(120).optional(),
+    audience: z.string().trim().min(1).max(120).optional(),
+    tone: z.string().trim().min(1).max(120).optional(),
+    limit: positiveLimitSchema.default(10),
+    confirmImageAcquisition: z.boolean().default(false),
+    autoCreatePreview: z.boolean().default(false),
+    profileName: profileNameSchema.optional(),
+  }),
+  xhs_refresh_note_growth: noteLocatorSchema.extend({
+    topic: topicSchema.optional(),
+    window: z.enum(["immediate", "24h"]).default("immediate"),
+    profileName: profileNameSchema.optional(),
+  }),
+  xhs_handle_intent: z.object({
+    requestText: z.string().trim().min(1).max(500),
+    profileName: profileNameSchema.optional(),
+    autoCreatePreview: z.boolean().default(false),
   }),
 } as const;
 
@@ -147,7 +190,41 @@ export interface InsightSummary {
   visualPatterns: string[];
 }
 
+export interface TopicPlaybook {
+  topic: string;
+  aspect?: string;
+  sampleCount: number;
+  titlePatterns: string[];
+  bodyHooks: string[];
+  topTags: string[];
+  imagePatterns: string[];
+  galleryQueries: string[];
+  aiPrompts: string[];
+  updatedAt: string;
+}
+
+export interface ImagePlan {
+  topic: string;
+  coverDirection: string;
+  imageSetPlan: string[];
+  galleryQueries: string[];
+  aiPrompts: string[];
+  selectedImages?: Array<{
+    source: "ai" | "gallery";
+    url?: string;
+    localPath?: string;
+    prompt?: string;
+    provider: string;
+  }>;
+}
+
+export interface IntentResolution {
+  intent: "publish" | "fetch_hot" | "learn" | "plan_images" | "unknown";
+  topic?: string;
+  aspect?: string;
+  normalizedRequest: string;
+}
+
 export function parseToolInput<T extends ToolName>(toolName: T, input: unknown): ToolInputMap[T] {
   return toolInputSchemas[toolName].parse(input) as ToolInputMap[T];
 }
-

@@ -33,15 +33,41 @@ function createService() {
       url: `https://www.xiaohongshu.com/explore/${input.title}`,
       noteId: input.title,
     }),
-    searchNotes: async () => [],
-    fetchHotFeed: async () => [],
+    searchNotes: async (_profileName: string, query: string) => [{
+      noteId: "hot-1",
+      url: `https://www.xiaohongshu.com/explore/${encodeURIComponent(query)}-1`,
+      title: `${query} 爆款标题`,
+      excerpt: `这是 ${query} 的第一种写法。`,
+      tags: [query, "方法"],
+      likeCount: 88,
+      commentCount: 16,
+      collectCount: 20,
+      imageCount: 6,
+      source: "search" as const,
+    }],
+    fetchHotFeed: async () => [{
+      noteId: "feed-1",
+      url: "https://www.xiaohongshu.com/explore/feed-1",
+      title: "发现流热门模板",
+      excerpt: "先给结论，再给步骤。",
+      tags: ["热门", "模板"],
+      likeCount: 120,
+      commentCount: 18,
+      collectCount: 26,
+      imageCount: 4,
+      source: "feed" as const,
+    }],
     getNoteDetail: async () => ({
       noteId: "abc123",
       url: "https://www.xiaohongshu.com/explore/abc123",
       title: "详情",
-      tags: [],
-      images: [],
+      tags: ["热门"],
+      images: [{ url: "https://example.com/a.jpg" }],
       commentsPreview: [],
+      likeCount: 15,
+      commentCount: 3,
+      collectCount: 8,
+      imageCount: 1,
       source: "detail" as const,
     }),
     commentOnNote: async () => ({ commented: true as const, url: "https://www.xiaohongshu.com/explore/abc123" }),
@@ -52,7 +78,7 @@ function createService() {
   return {
     db,
     localImage,
-    service: new ToolService(db, fakeClient as never),
+    service: new ToolService(db, fakeClient as never, { tempDir }),
   };
 }
 
@@ -98,5 +124,49 @@ describe("tool service", () => {
       db.close();
     }
   });
-});
 
+  test("publish topic note learns first and returns a strategy by default", async () => {
+    const { db, service } = createService();
+
+    try {
+      const result = await service.execute("xhs_publish_topic_note", {
+        topic: "通勤穿搭",
+        aspect: "春季",
+        limit: 6,
+        confirmImageAcquisition: false,
+        autoCreatePreview: false,
+      }) as {
+        mode: string;
+        draft: { title: string };
+        learning: { playbook: { topic: string } };
+      };
+
+      expect(result.mode).toBe("strategy");
+      expect(result.draft.title).toContain("通勤穿搭");
+      expect(result.learning.playbook.topic).toBe("通勤穿搭");
+      expect(db.getTopicPlaybook("通勤穿搭", "春季")?.topic).toBe("通勤穿搭");
+    } finally {
+      db.close();
+    }
+  });
+
+  test("natural intent routes publish request into high-level workflow", async () => {
+    const { db, service } = createService();
+
+    try {
+      const result = await service.execute("xhs_handle_intent", {
+        requestText: "帮我发一条通勤穿搭的笔记",
+        autoCreatePreview: false,
+      }) as {
+        resolution: { intent: string; topic?: string };
+        result: { mode: string };
+      };
+
+      expect(result.resolution.intent).toBe("publish");
+      expect(result.resolution.topic).toBe("通勤穿搭");
+      expect(result.result.mode).toBe("strategy");
+    } finally {
+      db.close();
+    }
+  });
+});

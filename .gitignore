@@ -15,3 +15,11 @@ coverage/
 Thumbs.db
 playwright-report/
 test-results/
+.installed/
+.installed-openclaw/
+.installed-tarball/
+*.tgz
+xiaohongshu-operator/runtime/node_modules/
+xiaohongshu-operator/runtime/package-lock.json
+!xiaohongshu-operator/runtime/dist/
+!xiaohongshu-operator/runtime/dist/**

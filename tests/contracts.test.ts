@@ -26,5 +26,12 @@ describe("tool contracts", () => {
       confirm: false,
     })).toThrowError();
   });
-});
 
+  test("intent handler defaults autoCreatePreview to false", () => {
+    const parsed = toolInputSchemas.xhs_handle_intent.parse({
+      requestText: "拉取热门笔记",
+    });
+
+    expect(parsed.autoCreatePreview).toBe(false);
+  });
+});

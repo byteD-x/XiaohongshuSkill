@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import Database from "better-sqlite3";
 
-import type { NoteSummary } from "../contracts.js";
+import type { ImagePlan, NoteSummary, TopicPlaybook } from "../contracts.js";
 
 export interface PreviewRecord {
   id: string;
@@ -28,6 +28,27 @@ export interface CreatePreviewInput {
   payload: string;
   createdAt: string;
   expiresAt: string;
+}
+
+export interface StoredImagePlaybook {
+  topic: string;
+  aspect?: string;
+  plan: ImagePlan;
+  updatedAt: string;
+}
+
+export interface GrowthFeedbackRecord {
+  noteUrl: string;
+  noteId?: string;
+  topic?: string;
+  window: "immediate" | "24h";
+  metrics: Record<string, unknown>;
+  outcome?: Record<string, unknown>;
+  createdAt: string;
+}
+
+function aspectKey(aspect?: string): string {
+  return aspect ?? "";
 }
 
 export class XhsDatabase {
@@ -109,6 +130,33 @@ export class XhsDatabase {
         status TEXT NOT NULL,
         request_json TEXT NOT NULL,
         response_json TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS topic_playbooks (
+        topic TEXT NOT NULL,
+        aspect TEXT NOT NULL,
+        playbook_json TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        PRIMARY KEY (topic, aspect)
+      );
+
+      CREATE TABLE IF NOT EXISTS image_playbooks (
+        topic TEXT NOT NULL,
+        aspect TEXT NOT NULL,
+        plan_json TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        PRIMARY KEY (topic, aspect)
+      );
+
+      CREATE TABLE IF NOT EXISTS growth_feedback (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        note_url TEXT NOT NULL,
+        note_id TEXT,
+        topic TEXT,
+        window TEXT NOT NULL,
+        metrics_json TEXT NOT NULL,
+        outcome_json TEXT,
         created_at TEXT NOT NULL
       );
     `);
@@ -266,5 +314,100 @@ export class XhsDatabase {
       VALUES (@id, @toolName, @status, @requestJson, @responseJson, @createdAt)
     `).run(record);
   }
-}
 
+  upsertTopicPlaybook(playbook: TopicPlaybook): void {
+    this.db.prepare(`
+      INSERT INTO topic_playbooks (topic, aspect, playbook_json, updated_at)
+      VALUES (@topic, @aspect, @playbookJson, @updatedAt)
+      ON CONFLICT(topic, aspect) DO UPDATE SET
+        playbook_json = excluded.playbook_json,
+        updated_at = excluded.updated_at
+    `).run({
+      topic: playbook.topic,
+      aspect: aspectKey(playbook.aspect),
+      playbookJson: JSON.stringify(playbook),
+      updatedAt: playbook.updatedAt,
+    });
+  }
+
+  getTopicPlaybook(topic: string, aspect?: string): TopicPlaybook | undefined {
+    const row = this.db.prepare(`
+      SELECT playbook_json as playbookJson
+      FROM topic_playbooks
+      WHERE topic = @topic AND aspect = @aspect
+    `).get({
+      topic,
+      aspect: aspectKey(aspect),
+    }) as { playbookJson: string } | undefined;
+
+    return row ? JSON.parse(row.playbookJson) as TopicPlaybook : undefined;
+  }
+
+  upsertImagePlaybook(record: StoredImagePlaybook): void {
+    this.db.prepare(`
+      INSERT INTO image_playbooks (topic, aspect, plan_json, updated_at)
+      VALUES (@topic, @aspect, @planJson, @updatedAt)
+      ON CONFLICT(topic, aspect) DO UPDATE SET
+        plan_json = excluded.plan_json,
+        updated_at = excluded.updated_at
+    `).run({
+      topic: record.topic,
+      aspect: aspectKey(record.aspect),
+      planJson: JSON.stringify(record.plan),
+      updatedAt: record.updatedAt,
+    });
+  }
+
+  getImagePlaybook(topic: string, aspect?: string): StoredImagePlaybook | undefined {
+    const row = this.db.prepare(`
+      SELECT plan_json as planJson, updated_at as updatedAt
+      FROM image_playbooks
+      WHERE topic = @topic AND aspect = @aspect
+    `).get({
+      topic,
+      aspect: aspectKey(aspect),
+    }) as { planJson: string; updatedAt: string } | undefined;
+
+    if (!row) {
+      return undefined;
+    }
+
+    return {
+      topic,
+      aspect,
+      plan: JSON.parse(row.planJson) as ImagePlan,
+      updatedAt: row.updatedAt,
+    };
+  }
+
+  insertGrowthFeedback(record: GrowthFeedbackRecord): void {
+    this.db.prepare(`
+      INSERT INTO growth_feedback (
+        note_url,
+        note_id,
+        topic,
+        window,
+        metrics_json,
+        outcome_json,
+        created_at
+      )
+      VALUES (
+        @noteUrl,
+        @noteId,
+        @topic,
+        @window,
+        @metricsJson,
+        @outcomeJson,
+        @createdAt
+      )
+    `).run({
+      noteUrl: record.noteUrl,
+      noteId: record.noteId ?? null,
+      topic: record.topic ?? null,
+      window: record.window,
+      metricsJson: JSON.stringify(record.metrics),
+      outcomeJson: record.outcome ? JSON.stringify(record.outcome) : null,
+      createdAt: record.createdAt,
+    });
+  }
+}

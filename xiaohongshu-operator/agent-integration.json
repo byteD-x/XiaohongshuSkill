@@ -1,0 +1,32 @@
+{
+  "skillName": "xiaohongshu-operator",
+  "runtimeEntry": "./runtime/dist/cli.js",
+  "installExamples": {
+    "codex": "npx xhs-skill install codex",
+    "openclaw": "npx xhs-skill install openclaw",
+    "generic": "npx xhs-skill install generic"
+  },
+  "naturalIntentExamples": [
+    "帮我发一条通勤穿搭的笔记",
+    "拉取热门笔记",
+    "学习热门护肤方面的笔记"
+  ],
+  "cliRunExample": [
+    "node",
+    "runtime/dist/cli.js",
+    "run",
+    "--tool",
+    "xhs_search_notes",
+    "--input-file",
+    "./examples/research-topic.json"
+  ],
+  "httpServeExample": [
+    "node",
+    "runtime/dist/cli.js",
+    "serve",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "8787"
+  ]
+}

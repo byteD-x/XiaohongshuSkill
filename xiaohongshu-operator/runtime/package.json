@@ -1,0 +1,16 @@
+{
+  "name": "xiaohongshu-operator-runtime",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Self-contained runtime for the Xiaohongshu operator skill.",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "dependencies": {
+    "better-sqlite3": "^12.4.1",
+    "commander": "^14.0.2",
+    "playwright-core": "^1.56.1",
+    "zod": "^4.1.12"
+  }
+}

@@ -58,11 +58,53 @@ describe("database", () => {
         imageCount: 6,
       }], "2026-03-19T00:00:00.000Z");
 
-      const preview = db.getPreview("missing");
-      expect(preview).toBeUndefined();
+      expect(db.getPreview("missing")).toBeUndefined();
+    } finally {
+      db.close();
+    }
+  });
+
+  test("persists topic playbook, image playbook, and growth feedback", () => {
+    const db = createDb();
+    try {
+      db.upsertTopicPlaybook({
+        topic: "露营",
+        aspect: "配图",
+        sampleCount: 10,
+        titlePatterns: ["露营这样拍更出片"],
+        bodyHooks: ["先讲结果，再讲步骤。"],
+        topTags: ["露营"],
+        imagePatterns: ["封面大字标题"],
+        galleryQueries: ["露营 封面"],
+        aiPrompts: ["生成露营竖版封面图"],
+        updatedAt: "2026-03-19T00:00:00.000Z",
+      });
+      db.upsertImagePlaybook({
+        topic: "露营",
+        aspect: "配图",
+        updatedAt: "2026-03-19T00:00:00.000Z",
+        plan: {
+          topic: "露营",
+          coverDirection: "竖版 3:4",
+          imageSetPlan: ["封面图", "步骤图"],
+          galleryQueries: ["露营 封面"],
+          aiPrompts: ["生成露营封面图"],
+        },
+      });
+      db.insertGrowthFeedback({
+        noteUrl: "https://www.xiaohongshu.com/explore/abc123",
+        noteId: "abc123",
+        topic: "露营",
+        window: "immediate",
+        metrics: { likeCount: 10 },
+        outcome: { title: "露营测试" },
+        createdAt: "2026-03-19T00:00:00.000Z",
+      });
+
+      expect(db.getTopicPlaybook("露营", "配图")?.topic).toBe("露营");
+      expect(db.getImagePlaybook("露营", "配图")?.plan.coverDirection).toBe("竖版 3:4");
     } finally {
       db.close();
     }
   });
 });
-

@@ -1,0 +1,10 @@
+{
+  "topic": "护肤",
+  "aspect": "配图",
+  "sources": [
+    "search",
+    "feed"
+  ],
+  "limit": 12,
+  "profileName": "default"
+}

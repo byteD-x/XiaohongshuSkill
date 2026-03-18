@@ -1,15 +1,30 @@
 {
-  "name": "xiaohongshu-skill-project",
+  "name": "xhs-skill",
   "version": "0.1.0",
-  "private": true,
   "description": "Skill project for Xiaohongshu publishing, research, and engagement automation.",
   "type": "module",
+  "bin": {
+    "xhs-skill": "./bin/xhs-skill.mjs"
+  },
+  "files": [
+    "README.md",
+    "bin/",
+    "examples/",
+    "scripts/",
+    "src/",
+    "tsconfig.json",
+    "tsconfig.runtime.json",
+    "xiaohongshu-operator/"
+  ],
   "engines": {
     "node": ">=22.0.0"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
+    "build:runtime": "tsc -p tsconfig.runtime.json",
+    "package:skill": "node .\\scripts\\prepare-skill-runtime.mjs",
     "check": "tsc --noEmit -p tsconfig.json",
+    "install:skill": "node .\\scripts\\install-agent-skill.mjs install generic",
     "test": "vitest run",
     "tool": "tsx src/cli.ts",
     "validate:skill": "python C:\\Users\\20414\\.codex\\skills\\.system\\skill-creator\\scripts\\quick_validate.py .\\xiaohongshu-operator"

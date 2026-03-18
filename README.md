@@ -1,72 +1,143 @@
-# Xiaohongshu Skill Project
+# Xiaohongshu Skill
 
-这是一个给 `agent / AI / OpenClaw / Codex` 一类宿主调用的小红书自动化 Skill 项目。
+这是一个给 `Codex / OpenClaw / 其他 agent / AI` 调用的小红书运营自动化 skill。
 
-它提供的是一套本地可控、可审计、可扩展的工具层，而不是把能力写死在 prompt 里。当前已经支持：
+它能做两类事：
 
-- 发布图文笔记
-- 抓取热门笔记
-- 抓取指定主题的热门内容
-- 学习热门标题、正文结构、标签和配图模式
-- 搜索热门笔记
-- 获取笔记详情
-- 评论、回复、点赞、取消点赞
-- 对所有有副作用的动作执行 `preview -> confirm` 安全流程
+- 读和学：抓取热门笔记、按主题抓热门、看笔记详情、学习热门标题/正文/标签/配图套路、回收增长数据。
+- 发和互动：图文发帖、评论、回复、点赞、取消点赞。所有有副作用的动作默认都走 `preview -> confirm`。
 
-## 有什么用
+这版已经把以下策略固化进工作流：
 
-这个项目主要服务三类场景：
+- 发帖前每次都先学习一次热门内容。
+- 学习结果会长期沉淀到本地知识库。
+- 配图默认先出方案，再按确认决定是否调 AI 出图或图库选图。
+- 成长反馈分两次记录：发布后立即一次，24 小时再一次。
 
-1. 内容生产
-   先让 agent 生成标题、正文和配图方案，再调用本工具落到小红书。
-2. 内容研究
-   抓取热门笔记、搜索指定主题、汇总结构化洞察，给上层 agent 做选题和文案学习。
-3. 运营互动
-   在人工确认前提下，执行评论、回复、点赞、取消点赞，并保留本地审计记录。
+## 能做什么
 
-## 当前能力
+- `xhs_publish_topic_note`
+  给一个主题，先学习，再生成标题、正文、标签和配图方案，按需创建发帖预览。
+- `xhs_fetch_hot_notes`
+  拉取全站热门，或者拉取某个主题的热门笔记。
+- `xhs_learn_topic_notes`
+  学习某个主题或某个方面的热门内容，把打法写进长期知识库。
+- `xhs_plan_note_images`
+  输出“配什么图、几张图、封面怎么做、用什么图库检索词、AI prompt 写什么”。
+- `xhs_refresh_note_growth`
+  回收一篇笔记的即时或 24 小时互动数据。
+- `xhs_handle_intent`
+  直接接中文自然请求，比如“帮我发一条通勤穿搭的笔记”。
 
-读操作：
+底层原子工具也都还在，适合显式控制登录、预览、确认和单条详情抓取。
 
-- `xhs_check_auth_status`
-- `xhs_search_notes`
-- `xhs_fetch_hot_feed`
-- `xhs_get_note_detail`
-- `xhs_analyze_notes`
-- `xhs_research_topic`
+## 最简安装
 
-写操作：
+### 给 Codex
 
-- `xhs_prepare_publish_note`
-- `xhs_confirm_publish_note`
-- `xhs_prepare_comment`
-- `xhs_confirm_comment`
-- `xhs_prepare_like_state`
-- `xhs_confirm_like_state`
+对外安装命令形态是：
 
-工作流操作：
+```bash
+npx xhs-skill install codex
+```
 
-- `xhs_publish_graphic_note`
-- `xhs_engage_note`
+如果你当前就在这个仓库里开发或本地调试，用：
 
-环境与辅助：
+```bash
+node .\bin\xhs-skill.mjs install codex
+```
 
-- `xhs_open_auth_session`
-- `doctor`
-- `describe`
-- `template`
-- `serve`
+安装后会把 skill 放到 `~/.codex/skills/xiaohongshu-operator`。重开 Codex 会话后，直接使用 `$xiaohongshu-operator`。
 
-## 技术方案
+### 给 OpenClaw
 
-- 运行时：`Node.js 22+`
-- 自动化：`playwright-core`
-- 本地数据：`SQLite`
-- 输入校验：`zod`
-- 本地 HTTP 包装：Node 内置 `http`
-- 测试：`Vitest + 浏览器夹具测试`
+对外安装命令形态是：
 
-项目默认复用人工已经登录的浏览器 profile，不自动处理账号密码、验证码或风控绕过。
+```bash
+npx xhs-skill install openclaw
+```
+
+仓库内调试用：
+
+```bash
+node .\bin\xhs-skill.mjs install openclaw
+```
+
+默认安装到 `~/.openclaw/skills/xiaohongshu-operator`。如果你设置了 `OPENCLAW_HOME`，会改装到 `$OPENCLAW_HOME/skills/xiaohongshu-operator`。
+
+### 给其他 AI / agent
+
+如果对方不是 Codex，也不是 OpenClaw，直接装通用包：
+
+```bash
+npx xhs-skill install generic
+```
+
+仓库内调试用：
+
+```bash
+node .\bin\xhs-skill.mjs install generic
+```
+
+默认安装到当前仓库的 `.installed/xiaohongshu-operator`。其他 agent 同理：
+
+- 支持 skill 包或本地插件目录：直接接 `xiaohongshu-operator/`
+- 支持本地 HTTP 工具：启动 `scripts/start-http.mjs`
+- 支持外部 CLI：调用 `runtime/dist/cli.js`
+
+## 怎么接到 Agent / Skill 里
+
+不是把整个仓库源码贴进 prompt，也不是把整份 README 复制到对话里。
+
+### Codex 示例
+
+1. 安装：
+
+```bash
+npx xhs-skill install codex
+```
+
+2. 重开 Codex 会话。
+
+3. 直接说中文自然请求，或者显式调用 skill：
+
+```text
+帮我发一条通勤穿搭的笔记
+```
+
+```text
+学习热门护肤方面的笔记
+```
+
+```text
+拉取热门笔记
+```
+
+```text
+Use $xiaohongshu-operator to plan images for a camping Xiaohongshu note.
+```
+
+### OpenClaw 和其他 AI 同理
+
+- 如果它支持本地 skill / plugin 目录，就接安装后的 `xiaohongshu-operator/`。
+- 如果它更喜欢 HTTP 工具，就跑本地 HTTP 服务。
+- 如果它只支持命令行工具，就让它调用 `runtime/dist/cli.js`。
+- 如果它能理解自然语言工具描述，就优先让它走 `xhs_handle_intent`，这样用户可以直接用中文触发。
+
+## 用户可以怎么触发
+
+安装好之后，用户可以直接用中文说：
+
+- `帮我发一条通勤穿搭的笔记`
+- `帮我发一条露营主题的小红书`
+- `拉取热门笔记`
+- `抓取露营热门笔记`
+- `学习热门护肤方面的笔记`
+- `学习热门配图方面的笔记`
+- `帮我做一套露营主题笔记的配图方案`
+- `回收这篇笔记 24 小时的增长数据`
+
+这些自然请求会路由到高层工作流，不需要用户先记原子工具名。
 
 ## 快速开始
 
@@ -88,149 +159,37 @@ npm run tool -- doctor
 - `XHS_BROWSER_CHANNEL=chrome`
 - `XHS_BROWSER_CHANNEL=msedge`
 
-常用可选环境变量：
-
-- `XHS_DATA_DIR`
-- `XHS_DB_PATH`
-- `XHS_TEMP_DIR`
-- `XHS_PROFILES_DIR`
-- `XHS_HEADLESS`
-- `XHS_ACTION_TIMEOUT_MS`
-- `XHS_SKILL_PROJECT_ROOT`
-
-### 3. 打开登录会话
-
-推荐先用示例文件，避免 PowerShell 里 JSON 引号转义问题：
+### 3. 打开一次登录会话
 
 ```bash
-node --import tsx .\src\cli.ts run --tool xhs_open_auth_session --input-file .\examples\open-auth-session.json
+npm run tool -- run --tool xhs_open_auth_session --input-file .\examples\open-auth-session.json
 ```
 
-浏览器打开后，手动登录一次小红书，登录态会保存在本地 profile 目录。
-
-### 4. 检查登录态
+### 4. 直接走中文自然触发
 
 ```bash
-node --import tsx .\src\cli.ts run --tool xhs_check_auth_status --input "{\"profileName\":\"default\"}"
+npm run tool -- run --tool xhs_handle_intent --input-file .\examples\intent-publish-topic.json
 ```
 
-### 5. 开始使用读操作
-
-搜索热门笔记：
+### 5. 或者走高层工作流
 
 ```bash
-node --import tsx .\src\cli.ts run --tool xhs_search_notes --input "{\"profileName\":\"default\",\"query\":\"春季穿搭\",\"limit\":5}"
+npm run tool -- run --tool xhs_publish_topic_note --input-file .\examples\publish-topic-note.json
 ```
-
-研究一个主题：
 
 ```bash
-node --import tsx .\src\cli.ts run --tool xhs_research_topic --input-file .\examples\research-topic.json
+npm run tool -- run --tool xhs_learn_topic_notes --input-file .\examples\learn-topic-notes.json
 ```
 
-### 6. 使用写操作时先预览再确认
+## HTTP 接入
 
-先预览发帖：
-
-```bash
-node --import tsx .\src\cli.ts run --tool xhs_publish_graphic_note --input-file .\examples\publish-preview.json
-```
-
-返回结果里会包含 `previewId`。如果要真正执行，再调用确认工具：
-
-```bash
-node --import tsx .\src\cli.ts run --tool xhs_confirm_publish_note --input "{\"previewId\":\"<your-preview-id>\"}"
-```
-
-点赞预览：
-
-```bash
-node --import tsx .\src\cli.ts run --tool xhs_engage_note --input-file .\examples\engage-like-preview.json
-```
-
-评论预览：
-
-```bash
-node --import tsx .\src\cli.ts run --tool xhs_engage_note --input-file .\examples\engage-comment-preview.json
-```
-
-## 如何接入 Agent / Skill
-
-结论先说：
-
-- 不是把整份 `README.md` 直接粘贴进 prompt。
-- 也不是把整个仓库源码直接复制到 agent 的对话里。
-- 对于支持 Skill 机制的 agent，应该接入 `xiaohongshu-operator/` 这个 skill 文件夹。
-- 对于不支持 Skill 机制、只支持工具调用的 agent，应该把本项目的 CLI 或 HTTP 服务暴露成外部工具。
-
-下面以 `Codex` 为例，其他 AI / agent 平台同理。
-
-### 方式一：接成 Codex Skill
-
-这是最推荐的方式。
-
-你要接入的不是 README，而是这个目录：
-
-- `xiaohongshu-operator/`
-
-推荐步骤：
-
-1. 保留整个项目仓库在本机，比如：
-   `E:\Project\XiaohongshuSkill`
-2. 把 `xiaohongshu-operator` 目录复制到 Codex 的 skills 目录，例如：
-   `%USERPROFILE%\.codex\skills\xiaohongshu-operator`
-3. 设置环境变量：
-   `XHS_SKILL_PROJECT_ROOT=E:\Project\XiaohongshuSkill`
-4. 安装依赖：
-
-```bash
-cd E:\Project\XiaohongshuSkill
-npm install
-```
-
-5. 在 Codex 里直接调用 skill，例如：
-
-```text
-Use $xiaohongshu-operator to research hot Xiaohongshu posts about spring outfits.
-```
-
-或者：
-
-```text
-Use $xiaohongshu-operator to prepare a Xiaohongshu image-note publish preview with my local images.
-```
-
-为什么要设置 `XHS_SKILL_PROJECT_ROOT`：
-
-- `xiaohongshu-operator/` 本身只是 skill 描述和桥接脚本。
-- 真正执行能力的是当前仓库里的 `src/cli.ts`、`node_modules/`、SQLite 和 Playwright 运行环境。
-- 如果你只复制了 skill 文件夹，桥接脚本要通过 `XHS_SKILL_PROJECT_ROOT` 找到项目根目录。
-
-### 方式二：不接 Skill，只把 CLI 接成 Agent 工具
-
-如果某个 agent 平台没有原生 Skill 机制，就不要粘贴 `SKILL.md`，而是直接把 CLI 命令注册成外部工具。
-
-核心命令：
-
-```bash
-node --import tsx E:\Project\XiaohongshuSkill\src\cli.ts run --tool <tool-name> --input-file <json-file>
-```
-
-或者在项目根目录里：
-
-```bash
-npm run tool -- run --tool <tool-name> --input-file .\examples\some-example.json
-```
-
-### 方式三：把本地 HTTP 服务接成 Agent 工具
-
-如果 agent 平台更适合接 HTTP，而不是命令行，那么直接启动本地服务：
+启动本地 HTTP 服务：
 
 ```bash
 npm run tool -- serve --host 127.0.0.1 --port 8787
 ```
 
-启动后可用接口：
+主要接口：
 
 - `GET /health`
 - `GET /doctor`
@@ -239,36 +198,19 @@ npm run tool -- serve --host 127.0.0.1 --port 8787
 - `GET /templates/:toolName`
 - `POST /run`
 
-示例：
+`POST /run` 例子：
 
-```bash
-curl http://127.0.0.1:8787/tools
+```json
+{
+  "tool": "xhs_handle_intent",
+  "input": {
+    "requestText": "帮我发一条通勤穿搭的笔记",
+    "autoCreatePreview": false
+  }
+}
 ```
 
-```bash
-curl -X POST http://127.0.0.1:8787/run ^
-  -H "Content-Type: application/json" ^
-  -d "{\"tool\":\"xhs_publish_graphic_note\",\"input\":{\"profileName\":\"default\",\"title\":\"春日穿搭模板\",\"body\":\"示例正文\",\"imagePaths\":[\"C:/path/to/look-1.jpg\"],\"confirm\":false}}"
-```
-
-对于 OpenClaw、其他桌面 agent、工作流 agent 或自建 agent 平台，这种 HTTP 接法通常最直接。
-
-### 方式四：只把 Skill 内容粘到系统提示里
-
-不推荐，但可以作为临时方案。
-
-如果某个平台既没有 Skill 目录机制，也不方便注册命令行或 HTTP 工具，那么可以把下面两类内容摘出来放进系统提示：
-
-- `xiaohongshu-operator/SKILL.md`
-- `xiaohongshu-operator/references/tool-contracts.md`
-
-但要注意：
-
-- 这种方式只能让模型“知道怎么调用”。
-- 不能自动获得本地执行能力。
-- 真正执行发帖、抓取、评论、点赞，仍然要靠外部工具或命令。
-
-## CLI 命令
+## CLI 常用命令
 
 列出全部工具：
 
@@ -276,60 +218,74 @@ curl -X POST http://127.0.0.1:8787/run ^
 npm run tool -- list
 ```
 
-查看单个工具说明：
+查看某个工具说明：
 
 ```bash
-npm run tool -- describe --tool xhs_publish_graphic_note
+npm run tool -- describe --tool xhs_publish_topic_note
 ```
 
-输出单个工具的示例 JSON：
+输出某个工具的示例 JSON：
 
 ```bash
-npm run tool -- template --tool xhs_research_topic
+npm run tool -- template --tool xhs_handle_intent
 ```
 
-运行一个工具：
+运行某个工具：
 
 ```bash
-npm run tool -- run --tool <tool-name> --input '<json>'
+npm run tool -- run --tool xhs_handle_intent --input "{\"requestText\":\"拉取热门笔记\"}"
 ```
 
-或：
+如果命令行转义麻烦，优先用 `--input-file`。
 
-```bash
-npm run tool -- run --tool <tool-name> --input-file .\examples\some-example.json
-```
+## 配图与增长相关环境变量
 
-启动本地 HTTP 包装：
+如果只想出方案，不需要额外配置。
 
-```bash
-npm run tool -- serve --host 127.0.0.1 --port 8787
-```
+如果希望自动出图或自动选图库图片，可以配置：
+
+- `OPENAI_API_KEY`
+- `OPENAI_IMAGE_MODEL`
+- `OPENAI_IMAGE_API_URL`
+- `OPENAI_IMAGE_SIZE`
+- `PEXELS_API_KEY`
+
+未配置这些变量时：
+
+- `xhs_plan_note_images` 仍会输出配图方案
+- 但不会真的去调 AI 出图或图库搜索
+- `xhs_publish_topic_note` 也不会自动拿图创建预览，除非你自己提供图片
+
+## 数据目录
+
+默认会创建：
+
+- `.data/`：SQLite、profile、长期知识库
+- `.temp/`：远程图片和 AI 图的临时文件
+- `.installed/`：通用安装目标
+
+SQLite 里会保存：
+
+- 登录 profile 记录
+- 所有 preview 记录
+- 笔记摘要、指标快照、图片、评论
+- 主题打法知识库 `topic_playbooks`
+- 配图打法知识库 `image_playbooks`
+- 成长反馈 `growth_feedback`
+- 工具调用审计日志 `action_runs`
 
 ## 示例文件
 
-仓库内置了几份可直接改的示例输入：
+仓库内置了可直接修改的输入样例：
 
 - `examples/open-auth-session.json`
 - `examples/publish-preview.json`
 - `examples/research-topic.json`
 - `examples/engage-like-preview.json`
 - `examples/engage-comment-preview.json`
-
-## 数据与目录
-
-默认会在项目目录下创建：
-
-- `.data/`：SQLite 数据库和 profile 数据
-- `.temp/`：远程图片下载临时文件
-
-数据库里会保存：
-
-- profile 记录
-- preview 记录
-- 笔记摘要和指标快照
-- 图片与评论快照
-- 每次工具调用的 action run 审计日志
+- `examples/intent-publish-topic.json`
+- `examples/publish-topic-note.json`
+- `examples/learn-topic-notes.json`
 
 ## 验证
 
@@ -339,34 +295,27 @@ npm run tool -- serve --host 127.0.0.1 --port 8787
 npm run check
 ```
 
-运行测试：
+测试：
 
 ```bash
 npm test
 ```
 
-校验 Skill 结构：
+打包 skill runtime：
+
+```bash
+npm run package:skill
+```
+
+校验 skill 结构：
 
 ```bash
 npm run validate:skill
 ```
 
-## 已实现的稳健性增强
-
-- 页面解析已拆为独立纯函数模块，便于集中修复 DOM 漂移。
-- 已提供本地 HTTP 包装，不需要所有宿主都直接调用 CLI。
-- 已增加无副作用的浏览器夹具测试，用静态 HTML 验证解析逻辑。
-
-## 重要限制
+## 当前限制
 
 - 当前只支持图文笔记，不支持视频笔记和定时发布。
-- 发帖、评论、回复、点赞依赖页面选择器；如果小红书前端改版，需要调整 `src/automation/selectors.ts`。
-- 登录方式固定为人工先登录，再复用本地 profile。
+- 登录方式固定为人工先登录，再复用本地浏览器 profile。
+- 发帖、评论、回复、点赞依赖页面选择器；如果小红书前端改版，需要更新 `src/automation/selectors.ts`。
 - 不提供验证码处理、批量群控、多账号池或任何规避平台风控的能力。
-
-## 仓库结构
-
-- `src/`：核心实现
-- `tests/`：单元测试和浏览器夹具测试
-- `examples/`：示例输入 JSON
-- `xiaohongshu-operator/`：Skill 包装、引用文档和桥接脚本

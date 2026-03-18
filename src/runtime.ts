@@ -16,7 +16,7 @@ export function createRuntime(cwd = process.cwd()): RuntimeContext {
   const db = new XhsDatabase(config.dbPath);
   const sessions = new BrowserSessionManager(config, db);
   const client = new XiaohongshuClient(sessions, config);
-  const service = new ToolService(db, client);
+  const service = new ToolService(db, client, { tempDir: config.tempDir });
 
   return {
     service,
